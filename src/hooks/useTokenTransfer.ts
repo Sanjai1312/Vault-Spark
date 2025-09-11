@@ -48,6 +48,15 @@ export const useTokenTransfer = () => {
       toast.success(`Sent native tokens: ${tx.transactionHash}`);
       
       // Add to transaction history
+      console.log('Adding transaction to history:', {
+        from: account,
+        to,
+        amount: amountEther,
+        token: 'BDAG',
+        txHash: tx.transactionHash,
+        status: 'completed',
+        type: 'send',
+      });
       await addTransaction({
         from: account,
         to,

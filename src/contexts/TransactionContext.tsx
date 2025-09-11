@@ -50,8 +50,10 @@ export const TransactionProvider: React.FC<{ children: React.ReactNode }> = ({ c
       orderBy('timestamp', 'desc')
     );
     const unsub = onSnapshot(q, (snap) => {
+      console.log('Transaction snapshot:', snap.docs.length, 'docs');
       const txs: Transaction[] = snap.docs.map((d) => {
         const data = d.data() as any;
+        console.log('Transaction data:', data);
         return {
           id: d.id,
           from: data.from,
@@ -65,7 +67,10 @@ export const TransactionProvider: React.FC<{ children: React.ReactNode }> = ({ c
           type: 'send' as const,
         };
       });
+      console.log('Processed transactions:', txs);
       setTransactions(txs);
+    }, (error) => {
+      console.error('Transaction listener error:', error);
     });
     return () => unsub();
   }, [user, account]);
@@ -75,10 +80,13 @@ export const TransactionProvider: React.FC<{ children: React.ReactNode }> = ({ c
     try {
       setLoading(true);
       const colRef = collection(db, 'transactions');
-      await addDoc(colRef, {
+      const docData = {
         ...tx,
         timestamp: new Date(),
-      });
+      };
+      console.log('Saving transaction to Firestore:', docData);
+      const docRef = await addDoc(colRef, docData);
+      console.log('Transaction saved with ID:', docRef.id);
     } catch (e: any) {
       console.error('Add transaction error', e);
     } finally {
