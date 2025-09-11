@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useWeb3 } from '@/contexts/Web3Context';
+import { useTransactions } from '@/contexts/TransactionContext';
 import { toast } from 'sonner';
 import Web3 from 'web3';
 
@@ -32,6 +33,7 @@ const ERC20_ABI = [
 
 export const useTokenTransfer = () => {
   const { web3, account } = useWeb3();
+  const { addTransaction } = useTransactions();
   const [loading, setLoading] = useState(false);
 
   const sendNative = useCallback(async (to: string, amountEther: string) => {
@@ -44,6 +46,18 @@ export const useTokenTransfer = () => {
       const value = web3.utils.toWei(amountEther, 'ether');
       const tx = await web3.eth.sendTransaction({ from: account, to, value, gas: '21000' });
       toast.success(`Sent native tokens: ${tx.transactionHash}`);
+      
+      // Add to transaction history
+      await addTransaction({
+        from: account,
+        to,
+        amount: amountEther,
+        token: 'BDAG',
+        txHash: tx.transactionHash,
+        status: 'completed',
+        type: 'send',
+      });
+      
       return tx;
     } catch (e: any) {
       console.error('sendNative error', e);
@@ -66,6 +80,19 @@ export const useTokenTransfer = () => {
         .div((web3 as Web3).utils.toBN(10).pow((web3 as Web3).utils.toBN(18 - Number(decimals))));
       const tx = await contract.methods.transfer(to, value).send({ from: account, gas: '100000' });
       toast.success(`Sent tokens: ${tx.transactionHash}`);
+      
+      // Add to transaction history
+      await addTransaction({
+        from: account,
+        to,
+        amount,
+        token: tokenAddress, // Use address as token identifier for ERC20
+        tokenAddress,
+        txHash: tx.transactionHash,
+        status: 'completed',
+        type: 'send',
+      });
+      
       return tx;
     } catch (e: any) {
       console.error('sendERC20 error', e);

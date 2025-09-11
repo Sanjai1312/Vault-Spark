@@ -11,6 +11,7 @@ import AdminAnalytics from "@/components/AdminAnalytics";
 import DashboardHeader from "@/components/DashboardHeader";
 import AIInsights from "@/components/AIInsights";
 import WalletActions from "@/components/WalletActions";
+import TransactionHistory from "@/components/TransactionHistory";
 import NFTRewards from "@/components/NFTRewards";
 import { useAuth } from "@/contexts/AuthContext";
 import { doc, getDoc } from 'firebase/firestore';
@@ -133,6 +134,7 @@ const Index = () => {
               <div className="space-y-6">
                 <ProfileSection />
                 <WalletActions />
+                <TransactionHistory />
                 <ContractInfo />
               </div>
             </TabsContent>
