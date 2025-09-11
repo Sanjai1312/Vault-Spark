@@ -1,0 +1,195 @@
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import { User, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut as firebaseSignOut, onAuthStateChanged } from 'firebase/auth';
+import { doc, getDoc, setDoc, updateDoc, collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
+import { auth, db } from '@/lib/firebase';
+import { useToast } from '@/hooks/use-toast';
+
+interface AuthContextType {
+  user: User | null;
+  signUp: (email: string, password: string) => Promise<{ error: any }>;
+  signIn: (email: string, password: string) => Promise<{ error: any }>;
+  signOut: () => Promise<void>;
+  connectWallet: () => Promise<void>;
+  walletAddress: string | null;
+  isConnected: boolean;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+};
+
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [user, setUser] = useState<User | null>(null);
+  const [walletAddress, setWalletAddress] = useState<string | null>(null);
+  const [isConnected, setIsConnected] = useState(false);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    console.log('Setting up Firebase auth state listener...');
+    
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      console.log('Auth state changed:', user);
+      setUser(user);
+      
+      if (user) {
+        console.log('User authenticated, fetching profile...');
+        fetchUserProfile(user.uid);
+      } else {
+        setWalletAddress(null);
+        setIsConnected(false);
+      }
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  const fetchUserProfile = async (userId: string) => {
+    console.log('Fetching user profile for:', userId);
+    try {
+      const docRef = doc(db, 'profiles', userId);
+      const docSnap = await getDoc(docRef);
+      
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        console.log('Profile data:', data);
+        
+        if (data?.wallet_address) {
+          setWalletAddress(data.wallet_address);
+          setIsConnected(true);
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching profile:', error);
+    }
+  };
+
+  const signUp = async (email: string, password: string) => {
+    console.log('Attempting to sign up with email:', email);
+    
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+      
+      // Create user profile in Firestore
+      await setDoc(doc(db, 'profiles', user.uid), {
+        user_id: user.uid,
+        username: email,
+        created_at: new Date(),
+        updated_at: new Date()
+      });
+      
+      // Create user role in Firestore
+      await setDoc(doc(db, 'user_roles', user.uid), {
+        user_id: user.uid,
+        role: 'user',
+        created_at: new Date()
+      });
+      
+      console.log('Sign up successful!');
+      toast({
+        title: "Success",
+        description: "Account created successfully!",
+      });
+      
+      return { error: null };
+    } catch (error: any) {
+      console.error('Sign up error:', error);
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive"
+      });
+      return { error };
+    }
+  };
+
+  const signIn = async (email: string, password: string) => {
+    console.log('Attempting to sign in with email:', email);
+    
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      console.log('Sign in successful!');
+      return { error: null };
+    } catch (error: any) {
+      console.error('Sign in error:', error);
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive"
+      });
+      return { error };
+    }
+  };
+
+  const signOut = async () => {
+    console.log('Signing out...');
+    await firebaseSignOut(auth);
+    setWalletAddress(null);
+    setIsConnected(false);
+  };
+
+  const connectWallet = async () => {
+    console.log('Attempting to connect wallet...');
+    try {
+      if (typeof window.ethereum !== 'undefined') {
+        const accounts = await window.ethereum.request({
+          method: 'eth_requestAccounts',
+        });
+        
+        const address = accounts[0];
+        console.log('Wallet connected:', address);
+        setWalletAddress(address);
+        setIsConnected(true);
+        
+        // Update user profile with wallet address
+        if (user) {
+          await updateDoc(doc(db, 'profiles', user.uid), {
+            wallet_address: address,
+            updated_at: new Date()
+          });
+        }
+        
+        toast({
+          title: "Success",
+          description: "Wallet connected successfully!",
+        });
+      } else {
+        console.error('MetaMask not found');
+        toast({
+          title: "Error",
+          description: "MetaMask is not installed",
+          variant: "destructive"
+        });
+      }
+    } catch (error) {
+      console.error('Error connecting wallet:', error);
+      toast({
+        title: "Error",
+        description: "Failed to connect wallet",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const value = {
+    user,
+    signUp,
+    signIn,
+    signOut,
+    connectWallet,
+    walletAddress,
+    isConnected
+  };
+
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
