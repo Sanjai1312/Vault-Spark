@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { User, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut as firebaseSignOut, onAuthStateChanged } from 'firebase/auth';
+import { User, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut as firebaseSignOut, onAuthStateChanged, sendEmailVerification } from 'firebase/auth';
 import { doc, getDoc, setDoc, updateDoc, collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
@@ -12,6 +12,8 @@ interface AuthContextType {
   connectWallet: () => Promise<void>;
   walletAddress: string | null;
   isConnected: boolean;
+  sendVerificationEmail: () => Promise<void>;
+  isEmailVerified: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -28,6 +30,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   const [isConnected, setIsConnected] = useState(false);
+  const [isEmailVerified, setIsEmailVerified] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -36,6 +39,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       console.log('Auth state changed:', user);
       setUser(user);
+      setIsEmailVerified(user?.emailVerified || false);
       
       if (user) {
         console.log('User authenticated, fetching profile...');
@@ -90,11 +94,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         role: 'user',
         created_at: new Date()
       });
+
+      // Send email verification
+      await sendEmailVerification(user);
       
       console.log('Sign up successful!');
       toast({
         title: "Success",
-        description: "Account created successfully!",
+        description: "Account created! Please check your email to verify your account.",
       });
       
       return { error: null };
@@ -132,6 +139,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     await firebaseSignOut(auth);
     setWalletAddress(null);
     setIsConnected(false);
+  };
+
+  const sendVerificationEmail = async () => {
+    if (!user) {
+      toast({
+        title: "Error",
+        description: "Please sign in first",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      await sendEmailVerification(user);
+      toast({
+        title: "Success",
+        description: "Verification email sent! Please check your inbox.",
+      });
+    } catch (error: any) {
+      console.error('Error sending verification email:', error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to send verification email",
+        variant: "destructive"
+      });
+    }
   };
 
   const connectWallet = async () => {
@@ -184,7 +217,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     signOut,
     connectWallet,
     walletAddress,
-    isConnected
+    isConnected,
+    sendVerificationEmail,
+    isEmailVerified
   };
 
   return (

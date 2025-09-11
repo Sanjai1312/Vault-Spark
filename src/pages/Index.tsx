@@ -12,6 +12,7 @@ import DashboardHeader from "@/components/DashboardHeader";
 import AIInsights from "@/components/AIInsights";
 import WalletActions from "@/components/WalletActions";
 import TransactionHistory from "@/components/TransactionHistory";
+import EmailVerificationBanner from "@/components/EmailVerificationBanner";
 import NFTRewards from "@/components/NFTRewards";
 import { useAuth } from "@/contexts/AuthContext";
 import { doc, getDoc } from 'firebase/firestore';
@@ -75,6 +76,9 @@ const Index = () => {
             Sign Out
           </Button>
         </div>
+        
+        {/* Email Verification Banner */}
+        <EmailVerificationBanner />
         
         {/* AI Insights Section */}
         <AIInsights />
