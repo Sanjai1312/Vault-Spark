@@ -13,8 +13,8 @@ const VerificationPage = () => {
     await sendVerificationEmail();
   };
 
-  const handleGoToDashboard = () => {
-    navigate('/');
+  const handleSignOut = () => {
+    navigate('/auth');
   };
 
   // If email is verified, redirect to dashboard
@@ -33,10 +33,10 @@ const VerificationPage = () => {
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center p-4">
       <Card className="w-full max-w-md bg-gradient-card backdrop-blur-sm border-white/10">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-4 p-3 bg-blue-500/20 rounded-full w-fit">
-            <Mail className="h-8 w-8 text-blue-400" />
+          <div className="mx-auto mb-4 p-3 bg-yellow-500/20 rounded-full w-fit">
+            <Mail className="h-8 w-8 text-yellow-400" />
           </div>
-          <CardTitle className="text-2xl text-white">Verify Your Email</CardTitle>
+          <CardTitle className="text-2xl text-white">Email Verification Required</CardTitle>
           <CardDescription className="text-gray-400">
             We've sent a verification link to <strong>{user.email}</strong>
           </CardDescription>
@@ -44,7 +44,8 @@ const VerificationPage = () => {
         <CardContent className="space-y-4">
           <div className="text-center text-gray-300 text-sm">
             <p>Please check your email and click the verification link to activate your account.</p>
-            <p className="mt-2">Didn't receive the email? Check your spam folder.</p>
+            <p className="mt-2 text-yellow-300">Didn't receive the email? Check your spam folder.</p>
+            <p className="mt-3 font-semibold text-white">You must verify your email to access the dashboard.</p>
           </div>
           
           <div className="space-y-3">
@@ -57,17 +58,18 @@ const VerificationPage = () => {
             </Button>
             
             <Button 
-              onClick={handleGoToDashboard}
+              onClick={handleSignOut}
               variant="outline"
               className="w-full border-white/20 text-white hover:bg-white/10"
             >
               <ArrowLeft className="w-4 h-4 mr-2" />
-              Go to Dashboard
+              Sign Out
             </Button>
           </div>
           
           <div className="text-center text-xs text-gray-500">
-            You can access the dashboard, but some features may be limited until verification.
+            <p>Email verification is required for security purposes.</p>
+            <p className="mt-1">This helps us protect your account and ensure you receive important notifications.</p>
           </div>
         </CardContent>
       </Card>

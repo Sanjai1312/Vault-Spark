@@ -123,8 +123,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     console.log('Attempting to sign in with email:', email);
     
     try {
-      await signInWithEmailAndPassword(auth, email, password);
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const user = userCredential.user;
+      
       console.log('Sign in successful!');
+      
+      // Check if email is verified
+      if (!user.emailVerified) {
+        toast({
+          title: "Email Verification Required",
+          description: "Please verify your email address to access the dashboard.",
+        });
+        // Redirect to verification page
+        window.location.href = '/verify';
+      }
+      
       return { error: null };
     } catch (error: any) {
       console.error('Sign in error:', error);
