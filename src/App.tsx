@@ -10,6 +10,7 @@ import { TransactionProvider } from "@/contexts/TransactionContext";
 import { FriendsProvider } from "@/contexts/FriendsContext";
 import Index from "./pages/Index";
 import AuthPage from "./pages/AuthPage";
+import VerificationPage from "./pages/VerificationPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -24,11 +25,12 @@ const App = () => (
               <Toaster />
               <Sonner />
               <BrowserRouter>
-                <Routes>
-                  <Route path="/" element={<Index />} />
-                  <Route path="/auth" element={<AuthPage />} />
-                  <Route path="*" element={<NotFound />} />
-                </Routes>
+              <Routes>
+                <Route path="/" element={<Index />} />
+                <Route path="/auth" element={<AuthPage />} />
+                <Route path="/verify" element={<VerificationPage />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
               </BrowserRouter>
             </TooltipProvider>
           </FriendsProvider>

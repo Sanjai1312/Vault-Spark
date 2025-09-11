@@ -104,6 +104,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         description: "Account created! Please check your email to verify your account.",
       });
       
+      // Redirect to verification page
+      window.location.href = '/verify';
+      
       return { error: null };
     } catch (error: any) {
       console.error('Sign up error:', error);
