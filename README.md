@@ -1,4 +1,4 @@
-# Welcome to your Our project
+# VaultSpark
 
 ## Project info
 
@@ -34,3 +34,7 @@ This project is built with:
 - React
 - shadcn-ui
 - Tailwind CSS
+
+## Data and auth
+
+This project uses Firebase (Auth, Firestore). Supabase has been removed. If you have lingering Supabase environment variables (e.g., SUPABASE_URL, SUPABASE_ANON_KEY), you can delete them. The `supabase/` folder has been removed.

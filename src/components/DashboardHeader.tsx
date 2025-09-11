@@ -3,7 +3,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Wallet, TrendingUp, DollarSign } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import WalletConnect from '@/components/WalletConnect';
 
 const DashboardHeader = () => {
   const { connectWallet, isConnected } = useAuth();
@@ -72,10 +71,18 @@ const DashboardHeader = () => {
         </Card>
       </div>
 
-      {/* Wallet Connect / Status */}
-      <div className="max-w-sm mx-auto">
-        <WalletConnect />
-      </div>
+      {/* Wallet Connect Button - Only show if not connected */}
+      {!isConnected && (
+        <div className="flex justify-center">
+          <Button 
+            onClick={connectWallet}
+            className="bg-gradient-defi hover:opacity-90 text-white px-8 py-3 text-lg font-semibold rounded-full shadow-lg hover:shadow-xl transition-all duration-300"
+          >
+            <Wallet className="mr-2 h-5 w-5" />
+            Connect MetaMask
+          </Button>
+        </div>
+      )}
     </div>
   );
 };

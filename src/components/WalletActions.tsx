@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useFriends } from '@/contexts/FriendsContext';
 import { useTokenTransfer } from '@/hooks/useTokenTransfer';
 import { useWeb3 } from '@/contexts/Web3Context';
+import WalletConnect from '@/components/WalletConnect';
 import QRCode from 'qrcode';
 
 const tokenPresets = [
@@ -77,6 +78,11 @@ const WalletActions: React.FC = () => {
         <CardTitle className="text-white">Wallet Actions</CardTitle>
       </CardHeader>
       <CardContent>
+        {!isConnected && (
+          <div className="mb-4">
+            <WalletConnect />
+          </div>
+        )}
         <Tabs defaultValue="add" className="w-full">
           <TabsList className="grid w-full grid-cols-3 bg-black/20">
             <TabsTrigger value="add" className="text-white data-[state=active]:bg-gradient-defi">Add Friend</TabsTrigger>
