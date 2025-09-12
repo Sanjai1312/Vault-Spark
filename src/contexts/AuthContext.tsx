@@ -1,13 +1,14 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { User, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut as firebaseSignOut, onAuthStateChanged, sendEmailVerification } from 'firebase/auth';
+import { User, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut as firebaseSignOut, onAuthStateChanged, sendEmailVerification, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDoc, setDoc, updateDoc, collection, query, where, orderBy, limit, getDocs } from 'firebase/firestore';
-import { auth, db } from '@/lib/firebase';
+import { auth, db, googleProvider } from '@/lib/firebase';
 import { useToast } from '@/hooks/use-toast';
 
 interface AuthContextType {
   user: User | null;
   signUp: (email: string, password: string) => Promise<{ error: any }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
+  signInWithGoogle: () => Promise<{ error: any }>;
   signOut: () => Promise<void>;
   connectWallet: () => Promise<void>;
   walletAddress: string | null;
@@ -150,6 +151,61 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const signInWithGoogle = async () => {
+    console.log('Attempting to sign in with Google...');
+    
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      const user = result.user;
+      
+      console.log('Google sign in successful!');
+      
+      // Check if user profile exists, if not create it
+      const userProfileRef = doc(db, 'profiles', user.uid);
+      const userProfileSnap = await getDoc(userProfileRef);
+      
+      if (!userProfileSnap.exists()) {
+        // Create user profile for new Google user
+        await setDoc(userProfileRef, {
+          user_id: user.uid,
+          username: user.displayName || user.email,
+          email: user.email,
+          created_at: new Date(),
+          updated_at: new Date(),
+          provider: 'google'
+        });
+        
+        // Create user role
+        await setDoc(doc(db, 'user_roles', user.uid), {
+          user_id: user.uid,
+          role: 'user',
+          created_at: new Date()
+        });
+      }
+      
+      // For Google users, email is automatically verified
+      // But we still want to ensure verification for security
+      if (!user.emailVerified) {
+        await sendEmailVerification(user);
+        toast({
+          title: "Email Verification Sent",
+          description: "Please verify your email address to access all features.",
+        });
+        window.location.href = '/verify';
+      }
+      
+      return { error: null };
+    } catch (error: any) {
+      console.error('Google sign in error:', error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to sign in with Google",
+        variant: "destructive"
+      });
+      return { error };
+    }
+  };
+
   const signOut = async () => {
     console.log('Signing out...');
     await firebaseSignOut(auth);
@@ -230,6 +286,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     user,
     signUp,
     signIn,
+    signInWithGoogle,
     signOut,
     connectWallet,
     walletAddress,

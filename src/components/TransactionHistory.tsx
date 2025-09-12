@@ -1,11 +1,16 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { useTransactions } from '@/contexts/TransactionContext';
-import { ArrowUpRight, ArrowDownLeft, ExternalLink } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { useWeb3 } from '@/contexts/Web3Context';
+import { ArrowUpRight, ArrowDownLeft, ExternalLink, Plus } from 'lucide-react';
 
 const TransactionHistory: React.FC = () => {
-  const { transactions, loading } = useTransactions();
+  const { transactions, loading, addSampleTransactions } = useTransactions();
+  const { user } = useAuth();
+  const { account } = useWeb3();
 
   const formatAddress = (address: string) => {
     return `${address.slice(0, 6)}...${address.slice(-4)}`;
@@ -47,12 +52,45 @@ const TransactionHistory: React.FC = () => {
 
   return (
     <Card className="bg-gradient-card backdrop-blur-sm border-white/10">
-      <CardHeader>
+      <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle className="text-white">Transaction History</CardTitle>
+        {transactions.length === 0 && (
+          <Button
+            onClick={addSampleTransactions}
+            size="sm"
+            variant="outline"
+            className="border-white/20 text-white hover:bg-white/10"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Add Sample Data
+          </Button>
+        )}
       </CardHeader>
       <CardContent>
-        {transactions.length === 0 ? (
-          <div className="text-white/60 text-center py-4">No transactions yet</div>
+        {!user ? (
+          <div className="text-center py-8">
+            <div className="text-white/60 mb-4">Please sign in to view transactions</div>
+            <div className="text-white/40 text-sm">
+              Sign in to your account to see your transaction history
+            </div>
+          </div>
+        ) : !account ? (
+          <div className="text-center py-8">
+            <div className="text-white/60 mb-4">Connect your wallet</div>
+            <div className="text-white/40 text-sm">
+              Connect your wallet to view and create transactions
+            </div>
+          </div>
+        ) : transactions.length === 0 ? (
+          <div className="text-center py-8">
+            <div className="text-white/60 mb-4">No transactions yet</div>
+            <div className="text-white/40 text-sm mb-4">
+              Connect your wallet and make some transactions to see them here
+            </div>
+            <div className="text-white/30 text-xs">
+              Debug: User: {user?.uid}, Account: {account}
+            </div>
+          </div>
         ) : (
           <div className="space-y-3">
             {transactions.map((tx) => (
@@ -70,7 +108,7 @@ const TransactionHistory: React.FC = () => {
                       {tx.type === 'send' ? 'Sent' : 'Received'} {getTokenSymbol(tx.token)}
                     </div>
                     <div className="text-white/60 text-sm">
-                      To: {formatAddress(tx.to)}
+                      {tx.type === 'send' ? 'To:' : 'From:'} {formatAddress(tx.type === 'send' ? tx.to : tx.from)}
                     </div>
                   </div>
                 </div>
